@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fleetbook — 차 한 대, 한 달의 운행</title>
+<meta name="description" content="공무용 차량 운행일지를 여덟 신호로 판정합니다. 차량·일자, 배차와 확인, 운행시간, 거리와 계기판 누계, 유류, 용무, 월 마감, 정비·사고를 행 번호로 짚습니다. 대장은 브라우저를 떠나지 않습니다.">
+<link rel="canonical" href="https://changgi.github.io/fleetbook/">
+<meta name="theme-color" content="#f3f1ea">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fleetbook">
+<meta property="og:title" content="차 한 대, 한 달의 운행">
+<meta property="og:description" content="운행거리는 계기판 차이와, 유류는 수령한 날과, 마감은 다음 달 5일과 맞는지. 운행일지 12행에서 어긋난 자리를 짚습니다. 대장은 전송되지 않습니다.">
+<meta property="og:url" content="https://changgi.github.io/fleetbook/">
+<meta property="og:image" content="https://changgi.github.io/fleetbook/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fleetbook 화면 — 공무용 차량 운행일지의 여덟 신호 판정">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fleetbook — 차 한 대, 한 달의 운행">
+<meta name="twitter:description" content="거리는 계기판으로, 유류는 수령한 날로, 마감은 다음 달 5일로. 운행일지를 여덟 신호로 검산합니다.">
+<meta name="twitter:image" content="https://changgi.github.io/fleetbook/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/app.css" as="style">
+<link rel="stylesheet" href="assets/app.css">
+<script src="i18n.js" data-base="ko" data-slot=".topbar__inner" data-ink="dark" defer></script>
+<style>
+  :root {
+    --paper: #f3f1ea;
+    --paper-2: #e4e0d4;
+    --card: #fcfbf6;
+    --ink: #16181b;
+    --ink-2: #232a31;
+    --muted: #474d55;
+    --faint: #586069;
+    --rule: #cdd0d2;
+    --rule-2: #e0e2e3;
+    --navy: #1f3a5f;
+    --navy-2: #3c5a80;
+    --navy-soft: #e0e6ee;
+    --signal: #9b3520;
+    --signal-soft: #f6e2db;
+    --amber: #74540f;
+    --ok: #295647;
+    --ok-soft: #deebe4;
+  }
+  body {
+    background-image:
+      radial-gradient(1000px 380px at 4% -8%, rgba(31, 58, 95, 0.12), transparent 70%),
+      radial-gradient(760px 320px at 96% 2%, rgba(155, 53, 32, 0.06), transparent 72%),
+      repeating-linear-gradient(90deg, rgba(22, 24, 27, 0.012) 0 1px, transparent 1px 5px);
+  }
+  :focus-visible { outline: 2px solid #9b3520; outline-offset: 2px; }
+  a, button, input, select, textarea, summary, [role="button"] { touch-action: manipulation; }
+  html { overflow-x: clip; }
+  .stackbar { display: flex; gap: 2px; height: 12px; margin: 4px 0 8px; border-radius: 3px; overflow: hidden; background: var(--rule-2); }
+  .stackbar i { display: block; height: 100%; }
+  .stackbar i[data-k="ontime"] { background: var(--navy); }
+  .stackbar i[data-k="open"] { background: #7d838c; }
+  .stackbar i[data-k="late"] { background: #a8741c; }
+  .stackbar i[data-k="gap"] { background: var(--signal); }
+  .stackkey { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; color: var(--faint); }
+  .stackkey li { display: flex; align-items: center; gap: 5px; }
+  .stackkey i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  .specimen .mini th, .specimen .mini td { white-space: nowrap; overflow-wrap: normal; }
+  .specimen .mini th:nth-child(1), .specimen .mini td:nth-child(1) { width: 34%; }
+  .specimen .mini th:nth-child(2), .specimen .mini td:nth-child(2) { width: 22%; }
+  .specimen .mini th:nth-child(3), .specimen .mini td:nth-child(3) { width: 44%; }
+  .specimen .mini td:first-child { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .dbar { display: grid; gap: 3px; }
+  .drow { display: grid; grid-template-columns: 118px minmax(0, 1fr) 96px; gap: 12px; align-items: center; min-height: 26px; font-size: 13px; }
+  .drow__name { font: 600 12px/1.3 var(--mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drow__track { position: relative; height: 14px; background: var(--rule-2); border-radius: 5px; }
+  .drow__track i { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 3px; background: var(--navy-2); }
+  .drow__track i[data-k="gap"] { background: var(--signal); }
+  .drow__track i[data-k="open"] { background: #9aa0a8; }
+  .drow__val { font: 600 11.5px/1.4 var(--mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .drow[data-k="gap"] .drow__val { color: var(--signal); font-weight: 700; }
+  .dkey { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
+  .dkey li { display: flex; align-items: center; gap: 6px; }
+  .dkey i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .dkey i[data-k="late"] { background: #a8741c; }
+  .dkey i[data-k="ontime"] { background: var(--navy-2); }
+  .dkey i[data-k="gap"] { background: var(--signal); }
+  .dkey i[data-k="open"] { background: #9aa0a8; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+  @media (max-width: 640px) {
+    .topbar__inner { gap: 6px 10px; flex-wrap: wrap; padding: 6px 0; }
+    .topnav { flex: 1 1 100%; order: 3; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0 2px; }
+    .topnav a { padding: 0 7px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+    .specimen .mini { font-size: 12.5px; }
+    .specimen .mini th, .specimen .mini td { white-space: normal; padding: 6px 4px; }
+    .toolbar__right { flex-wrap: wrap; width: 100%; margin-left: 0; }
+    .segmented { flex-wrap: wrap; border-radius: 16px; max-width: 100%; }
+    .drow { grid-template-columns: 82px minmax(0, 1fr) 74px; }
+  }
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Fleetbook","alternateName":"차 한 대, 한 달의 운행","url":"https://changgi.github.io/fleetbook/","description":"공무용 차량 운행일지의 차량·일자, 배차·확인, 운행시간, 거리·누계, 유류, 용무, 월 마감, 정비·사고를 여덟 신호로 판정하는 정적 도구. 대장은 전송되지 않습니다.","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":["ko","en"],"isAccessibleForFree":true,"license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"송창기","url":"https://changgi.archives.ai.kr/"}}
+</script>
+<script id="lang-boot">
+/* 언어를 첫 페인트 전에 정한다 — ?lang → localStorage → 시간대·브라우저 언어. */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('lang');
+    var s = null;
+    try { s = localStorage.getItem('i18n-lang'); } catch (e) {}
+    var l = (p === 'en' || p === 'ko') ? p : (s === 'en' || s === 'ko') ? s :
+      ((Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul' ||
+        String(navigator.language || '').toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en');
+    document.documentElement.lang = l;
+    document.documentElement.setAttribute('data-lang', l);
+    document.documentElement.setAttribute('data-i18n-source', (p === 'en' || p === 'ko') ? 'url' : (s ? 'stored' : 'auto'));
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<a class="skip" href="#input">대장 넣기로 바로 가기</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="./" aria-label="Fleetbook 홈">
+      <span class="brand__mark" aria-hidden="true">FB</span>
+      <span class="brand__name"><b>Fleetbook</b><span>공무용 차량 운행일지 점검</span></span>
+    </a>
+    <nav class="topnav" aria-label="주요 섹션">
+      <a href="#input">대장</a>
+      <a href="#scorecard">판정</a>
+      <a href="#cars">차량별</a>
+      <a href="#fixes">할 일</a>
+      <a href="#report">보고서</a>
+      <a href="#method">기준</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div>
+      <p class="eyebrow">Public fleet · the monthly run log</p>
+      <h1 id="hero-title">차 한 대,<br>한 달의 운행</h1>
+      <p class="lede">운행일지는 차를 쓴 사람이 그날 적고, 총괄부서가 달마다 마감합니다. 그때 확인하는 것은 네 가지입니다 — 떠난 곳의 계기판과 돌아온 곳의 계기판 차이가 적어 넣은 운행거리와 같은가, 출발과 도착 시각 사이에 차가 갈 수 있는 거리인가, 유류는 실제로 수령한 날에만 적혔는가, 그리고 그 운행에 용무와 목적지와 확인이 붙었는가. 이 도구는 운행일지 한 달치를 여덟 신호에 견주어, 거리와 누계가 어긋난 행, 시각이 뒤집힌 행, 마감이 비었거나 늦은 행을 행 번호로 먼저 짚습니다. 다음 달 5일 마감을 앞두고, 또는 차량 운영 현황을 보고하기 전에 한 번 돌려 보세요. 대장은 저장되지도 전송되지도 않습니다.</p>
+      <div class="cta-row">
+        <button class="btn" id="sample-bad" type="button">바로 판정하기</button>
+        <a class="btn ghost" href="#input">내 일지 넣기</a>
+        <a class="btn ghost" href="#method">판정 기준</a>
+      </div>
+      <ul class="proof">
+        <li><b>12</b><span>표본 운행</span></li>
+        <li><b>8</b><span>판정 신호</span></li>
+        <li><b>23</b><span>대장 항목</span></li>
+        <li><b>0</b><span>전송</span></li>
+      </ul>
+    </div>
+
+    <div class="specimen" aria-label="표본 운행일지 판정 요약">
+      <div class="specimen__head">
+        <b>표본 · 가상 운행일지 12행</b>
+        <span>12행 · 23열</span>
+      </div>
+      <div class="specimen__body">
+        <div class="specimen__best">
+          <span class="grade">C</span>
+          <span class="specimen__num">71.5</span>
+          <span class="specimen__unit">/ 100<br>지적 17건</span>
+        </div>
+        <div class="stackbar" role="img" aria-label="행 상태 분포 — 정상 5 · 마감 없음 3 · 마감 지연 3 · 거리 불일치 1">
+          <i data-k="ontime" style="width:41.7%"></i>
+          <i data-k="open" style="width:25%"></i>
+          <i data-k="late" style="width:25%"></i>
+          <i data-k="gap" style="width:8.3%"></i>
+        </div>
+        <ul class="stackkey">
+          <li><i style="background:#1f3a5f"></i>정상</li>
+          <li><i style="background:#7d838c"></i>마감 없음</li>
+          <li><i style="background:#a8741c"></i>마감 지연</li>
+          <li><i style="background:#9b3520"></i>거리 불일치</li>
+        </ul>
+        <table class="mini">
+          <thead><tr><th>차량 · 일자</th><th>판정</th><th>어긋난 자리</th></tr></thead>
+          <tbody>
+            <tr><td>12가3456 · 11-12</td><td>속도 이상</td><td>60분에 150km — 시속 150km</td></tr>
+            <tr><td>34나7890 · 11-20</td><td>거리 없음</td><td>계기판은 있는데 운행거리 공란</td></tr>
+            <tr><td>34나7890 · 11-23</td><td>사고 미정비</td><td>사고 '유', 정비일 없음</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="specimen__foot"><span>거리 불일치 <b>2</b></span><span>마감 없음 <b>3</b></span><span>사적 사용 의심 <b>1</b></span></div>
+    </div>
+  </div>
+</section>
+
+<section id="input" class="sec" aria-labelledby="input-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">01 — 대장</p>
+      <h2 id="input-title">차 한 대에 한 줄이면 됩니다</h2>
+      <p class="sec__lede">머리글 한 줄과 운행 한 건당 한 줄입니다. 쉼표와 탭을 모두 받고, 엑셀에서 복사한 표를 붙여넣어도 됩니다. 일자는 2026-11-04 형식이 가장 안전하고, 출발·도착은 09:10처럼 적습니다. 구분에는 평일·토요일·공휴일을 적습니다 — 공휴일은 달력 정보가 없어 대장 표기를 따르고, 비워 두면 요일로 정합니다. 운행거리와 전일누계·금일누계는 계기판에 적힌 숫자를 그대로 옮기세요. 유류와 유류비는 실제로 주유한 날에만 적고, 주유하지 않은 날은 0이나 빈칸으로 둡니다. 확인에는 결재 여부를, 마감일에는 그 달 대장을 마감한 날을 적습니다. 대장은 브라우저 안에서만 읽습니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>공무용 차량 운행일지</h3>
+        <span class="panel__note" id="input-status">—</span>
+      </div>
+      <div class="toolbar">
+        <label class="file"><input type="file" id="file-input" accept=".csv,.tsv,.txt,text/csv,text/plain"><span>대장 파일 고르기</span></label>
+        <button class="btn small ghost" id="sample-bad-2" type="button">표본 — 거리와 마감이 어긋난 대장</button>
+        <button class="btn small ghost" id="sample-clean" type="button">표본 — 끝까지 맞는 대장</button>
+        <div class="toolbar__right">
+          <button class="btn small" id="run-btn" type="button">판정하기</button>
+          <button class="btn small ghost" id="clear-btn" type="button">비우기</button>
+        </div>
+      </div>
+      <label class="visually-hidden" for="doc-text">공무용 차량 운행일지</label>
+      <textarea id="doc-text" cols="120" rows="14" spellcheck="false"></textarea>
+      <p class="hint" id="input-hint">머리글 예 — 일자, 차량번호, 구분, 배차번호, 운전자, 사용부서, 사용자, 용무, 목적지, 경유지, 출발, 도착, 운행거리, 전일누계, 금일누계, 유류, 유류비, 확인, 마감일, 사고, 정비일, 정비비, 비고. 열 이름이 조금 달라도 알아보고, 없는 열은 건너뜁니다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="scorecard" class="sec sec--alt" aria-labelledby="score-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">02 — 판정</p>
+      <h2 id="score-title">이 일지는 끝까지 맞는가</h2>
+      <p class="sec__lede">여덟 신호는 각각 다른 자리를 봅니다. 차량·일자는 차량번호와 일자와 운전자로 그 운행을 특정할 수 있는가, 배차·확인은 배차번호와 결재가 남았는가, 운행시간은 출발과 도착이 뒤집히지 않았고 그 시간에 갈 수 있는 거리인가, 거리·누계는 금일누계에서 전일누계를 뺀 값이 운행거리와 같은가, 유류는 수령량과 유류비가 짝을 이루고 차량 연비가 상식 범위인가, 용무·공용성은 용무와 목적지가 있고 사적인 용무가 아닌가, 월 마감은 마감일이 있고 다음 달 5일을 넘지 않았는가, 정비·사고는 사고와 정비가 대장에 남았는가입니다. 각 신호는 그 신호에 걸린 행의 비율만큼 점수를 잃고, 해당 행이 없는 신호는 만점으로 둡니다.</p>
+    </div>
+
+    <div class="score-grid">
+      <div class="panel score-panel">
+        <div class="panel__head"><h3>일지 점수</h3><span class="panel__note" id="score-note">—</span></div>
+        <div class="score-big">
+          <span class="grade grade--lg" id="grade">—</span>
+          <span class="score-num" id="score">—</span>
+          <span class="score-unit">/ 100</span>
+        </div>
+        <div class="gate" id="gate">—</div>
+        <ul class="counts">
+          <li><b id="c-high">0</b><span>높음</span></li>
+          <li><b id="c-med">0</b><span>보통</span></li>
+          <li><b id="c-low">0</b><span>낮음</span></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>여덟 신호</h3><span class="panel__note" id="axes-note">—</span></div>
+        <div class="axes" id="axis-bars"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>발견한 것</h3>
+        <div class="segmented" role="group" aria-label="심각도 필터">
+          <button class="seg" data-sev="all" aria-pressed="true" type="button">전체</button>
+          <button class="seg" data-sev="high" aria-pressed="false" type="button">높음</button>
+          <button class="seg" data-sev="med" aria-pressed="false" type="button">보통</button>
+          <button class="seg" data-sev="low" aria-pressed="false" type="button">낮음</button>
+        </div>
+      </div>
+      <ul class="findings" id="findings" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="cars" class="sec" aria-labelledby="cars-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">03 — 차량별</p>
+      <h2 id="cars-title">어느 행부터 다시 볼까</h2>
+      <p class="sec__lede">막대 하나가 운행 한 건이고, 길이는 그 행에 차량·일자·배차·시간·거리·용무·마감·정비가 얼마나 붙었는지입니다. 낮은 행은 “아직 거리와 마감을 확인할 수 없는 행”입니다. 아래 거리 막대는 행마다 적어 넣은 운행거리이고, 빨간 막대는 계기판 차이와 맞지 않는 행입니다 — 값 옆의 괄호가 계기판으로 계산한 거리입니다.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3>행별 완성도</h3><span class="panel__note" id="map-note">—</span></div>
+      <div class="sbar" id="row-chart" aria-live="polite"></div>
+      <ul class="legend">
+        <li data-k="ok"><i></i>90점 이상</li>
+        <li data-k="watch"><i></i>75–90점</li>
+        <li data-k="tight"><i></i>75점 미만</li>
+      </ul>
+      <ul class="vc-kpis">
+        <li><b id="k-rows">0</b><span>운행 행</span></li>
+        <li><b id="k-cars">—</b><span>차량</span></li>
+        <li><b id="k-km">—</b><span>운행거리 합</span></li>
+        <li><b id="k-mismatch">—</b><span>거리 불일치</span></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head"><h3>거리 — 적은 값과 계기판 차이</h3><span class="panel__note" id="dist-note">—</span></div>
+      <div class="dbar" id="dist-chart" aria-live="polite"></div>
+      <ul class="dkey">
+        <li><i data-k="ontime"></i>일치</li>
+        <li><i data-k="gap"></i>불일치 (옆 값 = 계기판 차이)</li>
+        <li><i data-k="open"></i>거리 없음</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h3>차량·일자·판정</h3>
+        <div class="toolbar__right">
+          <div class="segmented" role="group" aria-label="문제 유형 필터">
+            <button class="seg2" data-code="all" aria-pressed="true" type="button">전체</button>
+            <button class="seg2" data-code="distance" aria-pressed="false" type="button">거리</button>
+            <button class="seg2" data-code="clock" aria-pressed="false" type="button">시간</button>
+            <button class="seg2" data-code="purpose" aria-pressed="false" type="button">용무</button>
+            <button class="seg2" data-code="close" aria-pressed="false" type="button">마감</button>
+          </div>
+          <span class="panel__note" id="ident-note">—</span>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="grid grid--tight" id="ident-table">
+          <thead><tr><th>차량 · 일자</th><th>운전자</th><th>거리</th><th>계기판</th><th>판정</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint" id="ident-hint">—</p>
+    </div>
+  </div>
+</section>
+
+<section id="fixes" class="sec sec--alt" aria-labelledby="fixes-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">04 — 할 일</p>
+      <h2 id="fixes-title">이번에 바꿀 세 가지</h2>
+      <p class="sec__lede">점수를 가장 많이 잃은 신호부터 정합니다. 거리가 어긋난 행은 계기판 사진이나 차량 단말 기록에서 전일누계와 금일누계를 다시 옮겨 적으세요 — 둘의 차이가 운행거리입니다. 마감일이 빈 행은 그 달 대장을 마감한 날을 적고, 다음 달 5일을 넘겼다면 늦은 사유를 함께 남깁니다. 사고가 ‘유’인데 정비일이 없는 행은 정비대장의 접수일과 비용을 확인해 붙입니다. 고친 뒤 같은 대장을 다시 넣어 점수와 지적 수가 어떻게 움직이는지 남기세요.</p>
+    </div>
+    <div class="fixes" id="fix-cards"></div>
+    <div class="panel">
+      <div class="panel__head"><h3>확인 목록</h3><span class="panel__note" id="fix-note">—</span></div>
+      <ol class="report" id="fix-list"></ol>
+    </div>
+  </div>
+</section>
+
+<section id="report" class="sec" aria-labelledby="report-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">05 — 보고서</p>
+      <h2 id="report-title">숫자에 조건을 붙여</h2>
+      <p class="sec__lede">몇 행 가운데 몇 행인지, 어느 차량과 어떤 마감 기한으로 보았는지를 함께 적습니다. 이 보고서는 운행이 적법했다거나 사적 사용이었다고 판정하지 않고, 누구의 책임을 묻지도 않으며, 감사나 징계를 대신하지 않습니다. 마감 전에 다시 볼 자리를 정리할 뿐입니다.</p>
+    </div>
+    <div class="panel">
+      <ol class="report" id="report-body"></ol>
+      <div class="toolbar">
+        <button class="btn small ghost" id="copy-report" type="button">문장 복사</button>
+        <button class="btn small ghost" id="export-md" type="button">Markdown 저장</button>
+        <button class="btn small ghost" id="export-txt" type="button">TXT 저장</button>
+        <button class="btn small ghost" id="export-json" type="button">JSON 저장</button>
+        <button class="btn small ghost" id="export-csv" type="button">CSV 저장</button>
+        <button class="btn small ghost" id="print-report" type="button">인쇄 · PDF</button>
+      </div>
+      <p class="hint" id="report-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section id="method" class="sec sec--alt" aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="sec__head">
+      <p class="sec__num">06 — 기준</p>
+      <h2 id="method-title">무엇을 세고, 무엇은 세지 않는가</h2>
+    </div>
+
+    <div class="method">
+      <div class="mcard">
+        <span class="mnum">RULE 1</span>
+        <h3>운행일지는 쓴 사람이 그날 적는다</h3>
+        <p>「공무용 차량 관리 규정」 제10조는 차량을 정당한 사유 없이 개인적 용도로 쓰지 못하게 하고, 공무용 차량임을 표시하게 합니다. 기관 예규의 차량운행일지 서식은 일자, 소속, 차량번호, 관리운전원, 사용자, 용무, 목적지, 경유지, 운행시간, 운행거리와 누계, 유류, 확인(결재)을 적도록 합니다. 이 도구는 그 칸들이 비었는지, 용무에 사적 사용을 가리키는 말이 있는지를 봅니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 2</span>
+        <h3>거리는 계기판으로 검산한다</h3>
+        <p>운행거리는 금일누계에서 전일누계를 뺀 값과 같아야 하고, 같은 차량의 다음 행 전일누계는 앞 행의 금일누계와 이어져야 합니다. 시속 110km를 넘는 평균속도, 12시간을 넘는 한 건의 운행, 뒤집힌 출발·도착 시각은 다시 볼 자리입니다. 유류는 실제로 수령한 날에만 적으므로, 연비는 행마다가 아니라 차량의 총 주행거리와 총 유류로 봅니다.</p>
+      </div>
+      <div class="mcard">
+        <span class="mnum">RULE 3</span>
+        <h3>달마다 마감하고 해마다 공개한다</h3>
+        <p>기관 예규는 총괄부서가 차량관리대장과 운행일지를 달마다 마감하도록 하고, 마감일은 기관마다 다릅니다. 이 도구는 다음 달 5일을 기본값으로 두고, 기관이 다른 날을 두면 그 값이 우선입니다. 같은 규정 제11조는 차량의 정수와 운영 현황을 매년 1월 31일까지 통보하고 홈페이지 등에 공개하도록 하므로, 연말 결산 전에 한 해 일지를 한 번에 돌려 보는 데에도 씁니다.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f3a5f" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <p>낮은 점수는 “이 일지로는 운행과 거리·마감이 맞는지 확인할 수 없다”는 뜻입니다. 실제 운행 여부나 사적 사용, 담당자의 책임에 대한 판단이 아니며, 감사·징계를 대신하지 않습니다. 기관이 예규·지침으로 다른 서식이나 마감일을 두면 그 값이 우선입니다. 이 페이지는 감사나 인사 평가가 아닙니다.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <strong>Fleetbook</strong>
+        <p>공무용 차량 운행일지의 차량·일자, 배차·확인, 운행시간, 거리·누계, 유류, 용무, 월 마감, 정비·사고를 여덟 신호와 견주어, 계기판과 어긋난 거리와 빈 마감을 행 번호로 짚는 정적 페이지입니다. 대장을 저장하거나 어디로 보내지 않습니다.</p>
+      </div>
+      <nav class="foot-links" aria-label="바닥글 링크">
+        <a href="https://github.com/changgi/fleetbook">GitHub 저장소</a>
+        <a href="https://github.com/changgi/fleetbook/blob/main/README.md">사용 안내</a>
+        <a href="https://github.com/changgi/fleetbook/blob/main/LICENSE">MIT 라이선스</a>
+        <a href="#method">판정 기준</a>
+        <a href="https://changgi.archives.ai.kr/">만든 사람</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 송창기 · MIT License · 개인정보 처리 없음</span>
+      <span>버전 <code>v1.0.0</code> · 외부 CDN 0 · 정적 페이지</span>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <p style="padding:16px;background:#e4e0d4;color:#1f3a5f">이 도구는 브라우저에서 운행일지를 판정합니다. JavaScript를 켜 주세요.</p>
+</noscript>
+
+<script type="module" src="assets/app.js?v=20261210b"></script>
+</body>
+</html>

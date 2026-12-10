@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Fleetbook">
+<rect width="64" height="64" rx="13" fill="#1f3a5f"/>
+<path d="M12 40h40" stroke="#e0e6ee" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M16 40l3-9c.6-1.8 1.6-2.6 3.4-2.6h19.2c1.8 0 2.8.8 3.4 2.6l3 9" fill="none" stroke="#e0e6ee" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M22 29h20" stroke="#e0e6ee" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="22" cy="44" r="4" fill="none" stroke="#e0e6ee" stroke-width="2.6"/>
+<circle cx="42" cy="44" r="4" fill="none" stroke="#e0e6ee" stroke-width="2.6"/>
+<rect x="41" y="14" width="12" height="12" rx="2" fill="#9b3520"/>
+</svg>

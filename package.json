@@ -1,0 +1,16 @@
+{
+  "name": "fleetbook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fleetbook — 공무용 차량 운행일지의 차량·일자, 배차·확인, 운행시간, 거리·누계, 유류, 용무, 월 마감, 정비·사고를 여덟 신호로 판정하는 정적 도구 (KO/EN, 전송 0)",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run --pool=forks",
+    "e2e": "python3 scripts/e2e_check.py",
+    "check": "python3 harness/check.py"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}

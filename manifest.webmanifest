@@ -1,0 +1,22 @@
+{
+  "name": "Fleetbook",
+  "short_name": "Fleetbook",
+  "description": "공무용 차량 운행일지 점검 — 차량·일자, 배차·확인, 운행시간, 거리·누계, 유류, 용무, 월 마감, 정비·사고를 여덟 신호로 짚는 정적 도구.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f1ea",
+  "theme_color": "#1f3a5f",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
