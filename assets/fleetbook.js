@@ -356,10 +356,12 @@ export function analyze(text) {
     let f = findings.find((x) => x.code === code);
     if (!f) { f = { code, severity, rows: [], data: {} }; findings.push(f); }
     if (row != null && !f.rows.includes(row)) f.rows.push(row);
+    /* 대표값은 가장 센 행의 것을 그대로 쓴다 — 숫자만 크게 잡으면 문장 안에서 값이 어긋난다. */
+    const worst = data.v !== undefined && (f.data.v === undefined || data.v >= f.data.v);
     for (const [k, v] of Object.entries(data)) {
       if (Array.isArray(v)) f.data[k] = [...new Set([...(f.data[k] || []), ...v])];
-      else if (typeof v === "number") f.data[k] = f.data[k] === undefined ? v : Math.max(v, f.data[k]);
-      else if (f.data[k] === undefined) f.data[k] = v;
+      else if (typeof v === "number") f.data[k] = worst ? v : (f.data[k] === undefined ? v : Math.max(v, f.data[k]));
+      else if (f.data[k] === undefined || worst) f.data[k] = v;
     }
     const rank = { high: 3, med: 2, low: 1 };
     if (rank[severity] > rank[f.severity]) f.severity = severity;
@@ -558,6 +560,7 @@ export function analyze(text) {
     mismatch: cn((c) => c.kmDiff !== null && c.kmDiff > 1),
     odoBack: cn((c) => c.odoBack),
     clockMissing: cn((c) => c.moved && (!c.hasDepart || !c.hasArrive)),
+    clockIssue: cn((c) => c.moved && (!c.hasDepart || !c.hasArrive || c.clockOrder)),
     closeMissing: cn((c) => !c.hasClose),
     closeLate: cn((c) => c.closeLate),
     privateUse: cn((c) => c.privateUse),

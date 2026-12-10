@@ -69,7 +69,7 @@ const T = {
     },
     report: (r) => [
       `운행일지 ${NF.format(r.stats.rows)}행(차량 ${NF.format(r.stats.cars)}대, 운행거리 합 ${kmf(r.stats.km)})을 여덟 신호에 견주어 ${d1(r.score)}점(${r.grade})으로 보았습니다. 기준일은 ${r.ruleDate}이고, 마감 기한은 운행일이 속한 달의 다음 달 5일로 두었습니다.`,
-      `거리 불일치 ${NF.format(r.stats.mismatch)}행, 운행시간이 비었거나 뒤집힌 행 ${NF.format(r.stats.clockMissing)}행, 사적 사용 표기 ${NF.format(r.stats.privateUse)}행입니다.`,
+      `거리 불일치 ${NF.format(r.stats.mismatch)}행, 운행시간이 비었거나 뒤집힌 행 ${NF.format(r.stats.clockIssue)}행, 사적 사용 표기 ${NF.format(r.stats.privateUse)}행입니다.`,
       `마감일이 빈 행은 ${NF.format(r.stats.closeMissing)}행, 다음 달 5일을 넘긴 행은 ${NF.format(r.stats.closeLate)}행입니다.`,
       r.stats.worst ? `가장 낮은 행은 ${r.stats.worst.title} ${fmtDate(r.stats.worst.date)}의 ${d1(r.stats.worst.score)}점이고, 행 평균은 ${d1(r.stats.avgRow)}점입니다.` : "행별 점수를 계산할 수 없습니다.",
       "이 판정은 운행의 적법성이나 사적 사용을 확인하지 않으며, 원본 운행일지·정비대장·유류수불대장과 대조하기 전의 자체 점검입니다.",
@@ -151,7 +151,7 @@ const T = {
     },
     report: (r) => [
       `${NF.format(r.stats.rows)} run-log rows (${NF.format(r.stats.cars)} vehicles, ${kmf(r.stats.km)} in total) were set against eight signals and scored ${d1(r.score)} (${r.grade}). The reference date is ${r.ruleDate}, and the closing deadline is the 5th of the month after the trip.`,
-      `${NF.format(r.stats.mismatch)} rows disagree on distance, ${NF.format(r.stats.clockMissing)} rows lack or reverse their running time, and ${NF.format(r.stats.privateUse)} rows carry a personal-use word.`,
+      `${NF.format(r.stats.mismatch)} rows disagree on distance, ${NF.format(r.stats.clockIssue)} rows lack or reverse their running time, and ${NF.format(r.stats.privateUse)} rows carry a personal-use word.`,
       `${NF.format(r.stats.closeMissing)} rows have no closing date and ${NF.format(r.stats.closeLate)} closed past the 5th of the following month.`,
       r.stats.worst ? `The lowest row is ${r.stats.worst.title} on ${fmtDate(r.stats.worst.date)} at ${d1(r.stats.worst.score)}, and the row average is ${d1(r.stats.avgRow)}.` : "Row scores could not be computed.",
       "This check does not establish that any trip was lawful or personal, and is a self-check before comparing with the original run log, repair book and fuel ledger.",
